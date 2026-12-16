@@ -1,0 +1,177 @@
+/* Intro film. Full-bleed photography, letterbox bars, one clock driving everything. */
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  background: #0f262c;
+  color: #fff;
+  font-family: var(--font, 'Bricolage Grotesque', system-ui, sans-serif);
+  font-optical-sizing: auto;
+  --bar: clamp(44px, 8.5vh, 84px);
+}
+
+/* Opener */
+.intro-opener {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  padding: 0 9vw;
+  background: radial-gradient(120% 90% at 20% 110%, #1f6f78 0%, #16323a 55%, #0f262c 100%);
+}
+.intro-opener-text { display: grid; gap: 0.08em; margin: 0; font-size: clamp(34px, 6.4vw, 104px); font-weight: 720; letter-spacing: -0.03em; line-height: 1.02; }
+.intro-opener-text .intro-mask:last-child { color: #e9a23b; }
+.intro-mask { display: block; overflow: hidden; padding-bottom: 0.06em; }
+.intro-opener-line { display: block; will-change: transform; }
+
+/* Scenes */
+.intro-scene { position: absolute; inset: 0; visibility: hidden; will-change: clip-path; }
+.intro-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  will-change: transform;
+  transform-origin: 50% 50%;
+}
+.intro-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgb(10 28 33 / 0.35) 0%, rgb(10 28 33 / 0) 26%),
+    linear-gradient(0deg, rgb(10 28 33 / 0.86) 0%, rgb(10 28 33 / 0.42) 36%, rgb(10 28 33 / 0) 62%);
+}
+.intro-caption {
+  position: absolute;
+  left: 7vw;
+  right: 7vw;
+  bottom: calc(var(--bar) + 5vh);
+  display: grid;
+  gap: 0.6vh;
+  text-shadow: 0 2px 24px rgb(0 0 0 / 0.25);
+}
+.intro-leg {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: clamp(14px, 1.35vw, 21px);
+  font-weight: 520;
+  color: #fcefd6;
+}
+.intro-stop {
+  font-weight: 700;
+  color: #16323a;
+  background: #e9a23b;
+  border-radius: 6px;
+  padding: 1px 7px;
+  font-size: 0.85em;
+  text-shadow: none;
+}
+.intro-name {
+  margin: 0;
+  overflow: hidden;
+  font-size: clamp(64px, 13vw, 220px);
+  font-weight: 780;
+  letter-spacing: -0.045em;
+  line-height: 0.92;
+  padding-bottom: 0.04em;
+}
+.intro-name span { display: block; will-change: transform; }
+.intro-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  align-items: baseline;
+  margin: 0;
+  font-size: clamp(17px, 1.8vw, 30px);
+  font-weight: 480;
+}
+.intro-sub span { font-size: 0.7em; color: rgb(255 255 255 / 0.72); font-variant-numeric: tabular-nums; }
+
+.intro-edge {
+  position: absolute;
+  inset: 0;
+  background: #e9a23b;
+  visibility: hidden;
+  filter: drop-shadow(0 0 14px rgb(233 162 59 / 0.8));
+}
+
+/* Closing card, in the app's light palette */
+.intro-end {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1.6vh;
+  background: radial-gradient(90% 70% at 50% 40%, #ffffff 0%, #f7fafb 55%, #e4eef2 100%);
+  color: #16323a;
+  visibility: hidden;
+}
+.intro-mark { width: clamp(64px, 8vw, 120px); height: auto; overflow: visible; }
+.intro-mark-fill { fill: #1f6f78; opacity: 0; }
+.intro-mark-ridge { fill: none; stroke: #1f6f78; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.intro-mark-sun { fill: #e9a23b; transform-box: fill-box; transform-origin: center; transform: scale(0); }
+.intro-word {
+  display: flex;
+  margin: 0;
+  overflow: hidden;
+  font-size: clamp(52px, 8.5vw, 150px);
+  font-weight: 760;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  padding-bottom: 0.06em;
+}
+.intro-word span { display: inline-block; opacity: 0; will-change: transform; }
+.intro-tagline { margin: 0; font-size: clamp(17px, 1.9vw, 30px); color: #557079; font-weight: 480; opacity: 0; }
+.intro-end-route { width: min(560px, 60vw); height: auto; margin-top: 2vh; overflow: visible; }
+.intro-end-route path { stroke: #e9a23b; stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; fill: none; }
+.intro-end-route circle { fill: #fff; stroke: #16323a; stroke-width: 2; opacity: 0; }
+
+/* Letterbox bars */
+.intro-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--bar);
+  background: #0f262c;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4vw;
+  will-change: transform;
+}
+.intro-bar-top { top: 0; }
+.intro-bar-bottom { bottom: 0; gap: 4vw; }
+.intro-brand { font-weight: 700; letter-spacing: -0.01em; font-size: 15px; color: rgb(255 255 255 / 0.85); }
+.intro-skip {
+  border: 1px solid rgb(255 255 255 / 0.35);
+  background: transparent;
+  color: #fff;
+  border-radius: 999px;
+  padding: 6px 16px;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.intro-skip:hover { background: rgb(255 255 255 / 0.12); }
+.intro-skip:focus-visible { outline: 2.5px solid #e9a23b; outline-offset: 2px; }
+
+.intro-route { position: relative; flex: 1; height: 100%; max-width: 900px; }
+.intro-route-track { position: absolute; left: 0; right: 0; top: 38%; height: 2px; background: rgb(255 255 255 / 0.18); }
+.intro-route-fill { position: absolute; inset: 0; background: #e9a23b; transform-origin: left; transform: scaleX(0); }
+.intro-route-stop { position: absolute; top: 38%; transform: translate(-50%, -50%); display: grid; justify-items: center; }
+.intro-route-stop i { width: 9px; height: 9px; border-radius: 50%; background: #0f262c; border: 2px solid rgb(255 255 255 / 0.35); transition: background 0.2s, border-color 0.2s, transform 0.2s; }
+.intro-route-stop em { position: absolute; top: 15px; font-style: normal; font-size: 12px; color: rgb(255 255 255 / 0.45); white-space: nowrap; transition: color 0.2s; }
+.intro-route-stop.is-on i { background: #e9a23b; border-color: #e9a23b; }
+.intro-route-stop.is-now i { transform: scale(1.5); box-shadow: 0 0 0 4px rgb(233 162 59 / 0.25); }
+.intro-route-stop.is-now em { color: #fff; }
+.intro-credit { font-size: 11px; color: rgb(255 255 255 / 0.4); white-space: nowrap; }
+
+@media (max-width: 700px) {
+  .intro-route-stop em, .intro-credit { display: none; }
+  .intro-caption { bottom: calc(var(--bar) + 3vh); }
+}
