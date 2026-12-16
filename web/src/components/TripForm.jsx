@@ -1,6 +1,16 @@
 import { useId, useState } from 'react';
 import { MODE_NAMES } from '../lib.js';
 import { ModeIcon } from './Icons.jsx';
+import { PHOTOS } from '../photos.js';
+
+const GROUPS = [
+  ['trek', 'Treks'],
+  ['temple', 'Temples and pilgrimage'],
+  ['hills', 'Hills and mountains'],
+  ['heritage', 'Heritage'],
+  ['coast', 'Beaches and backwaters'],
+  ['city', 'Cities'],
+];
 
 function Segmented({ label, value, options, onChange }) {
   const id = useId();
@@ -70,9 +80,13 @@ export default function TripForm({ destinations, request, onChange, onSubmit, pr
         <ol className="stop-list" aria-labelledby="stops-label">
           {request.stops.map((id, i) => (
             <li key={id}>
+              {PHOTOS[id] ? <img className="stop-thumb" src={PHOTOS[id]} alt="" loading="lazy" /> : <span className="stop-thumb stop-thumb-empty" aria-hidden="true" />}
               <span className="stop-name">
                 {byId[id]?.name ?? id}
-                <small>{byId[id]?.region}</small>
+                <small>
+                  {byId[id]?.region}
+                  {byId[id]?.trek ? `, ${byId[id].trek.days}-day trek` : byId[id]?.temple ? ', temple' : ''}
+                </small>
               </span>
               <span className="stop-actions">
                 <button type="button" className="icon-btn" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move ${byId[id]?.name} earlier`}>↑</button>
@@ -93,9 +107,19 @@ export default function TripForm({ destinations, request, onChange, onSubmit, pr
             }}
           >
             <option value="">Add a destination…</option>
-            {available.map((d) => (
-              <option key={d.id} value={d.id}>{d.name}, {d.region}</option>
-            ))}
+            {GROUPS.map(([kind, label]) => {
+              const items = available.filter((d) => (d.kind?.[0] ?? 'city') === kind);
+              if (!items.length) return null;
+              return (
+                <optgroup key={kind} label={label}>
+                  {items.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name}, {d.region}{d.trek ? ` (${d.trek.days}-day trek, ${d.trek.difficulty.toLowerCase()})` : ''}
+                    </option>
+                  ))}
+                </optgroup>
+              );
+            })}
           </select>
         )}
       </div>

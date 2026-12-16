@@ -1,4 +1,4 @@
-import { PHOTOS } from '../intro/scenes.js';
+import { PHOTOS } from '../photos.js';
 import { shortDate } from '../lib.js';
 
 /** A photo card per stop: the place, when you arrive and how long you stay. */
@@ -22,8 +22,10 @@ export default function StopCards({ stops }) {
             <strong>{s.name}</strong>
             <span className="num">
               {s.arrive ? shortDate(s.arrive) : ''}, {s.stayDays} day{s.stayDays === 1 ? '' : 's'}
-              {s.altitude >= 1500 ? `, ${s.altitude.toLocaleString('en-IN')} m` : ''}
+              {!s.trek && s.altitude >= 1500 ? `, ${s.altitude.toLocaleString('en-IN')} m` : ''}
             </span>
+            {s.trek && <span className="stop-card-tag">Trek: {s.trek.distanceKm} km, up to {s.trek.maxAltitude.toLocaleString('en-IN')} m</span>}
+            {!s.trek && s.temple && <span className="stop-card-tag">{s.temple.name}</span>}
           </div>
         </li>
       ))}

@@ -62,7 +62,7 @@ export function Budget({ budget, limit, travellers }) {
   );
 }
 
-const DAY_TYPE = { travel: 'Travel', explore: 'Explore', acclimatize: 'Rest', buffer: 'Spare' };
+const DAY_TYPE = { travel: 'Travel', explore: 'Explore', acclimatize: 'Rest', buffer: 'Spare', trek: 'Trek' };
 const SOURCE = { forecast: 'forecast', climate: 'typical', simulated: 'reported' };
 
 export function Itinerary({ days }) {
@@ -108,7 +108,7 @@ export function Itinerary({ days }) {
   );
 }
 
-const PHASES = { understand: 'Brief', research: 'Research', route: 'Routing', adjust: 'Adjusting', replan: 'Replanning', budget: 'Budget', feasibility: 'Feasibility' };
+const PHASES = { understand: 'Brief', research: 'Research', route: 'Routing', adjust: 'Adjusting', replan: 'Replanning', budget: 'Budget', feasibility: 'Feasibility', advise: 'Advising' };
 
 export function AgentLog({ steps, runId }) {
   const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;

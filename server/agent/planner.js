@@ -4,9 +4,11 @@ import { addDays, monthName } from '../tools/dates.js';
 import { createWeatherService } from '../tools/weather.js';
 import { findRoutes } from '../tools/routing.js';
 import { researchDestination } from '../tools/research.js';
-import { estimateBudget, STAY_TIERS } from '../tools/budget.js';
+import { estimateBudget } from '../tools/budget.js';
 import { evaluateFeasibility } from '../tools/feasibility.js';
 import { activitiesPerDay, normalizeConditions, normalizeRequest } from './request.js';
+import { fillStay, planStayDays, trekItems } from '../tools/scheduler.js';
+import { advise } from './advisor.js';
 
 const MAX_SOLVE_ITERATIONS = 5;
 const name = (id) => getDestination(id).name;
@@ -112,11 +114,23 @@ export async function planTrip(rawRequest, { conditions: rawConditions = {}, pre
     candidates.sort((a, b) => b.saves - a.saves);
     for (const c of candidates) {
       if (solution.allocation.shortfall <= 0) break;
-      prefs = { ...prefs, [c.index]: 'fastest' };
+      // Pin the exact faster route, then check the trip really got shorter before claiming it.
+      const before = solution.allocation.shortfall;
+      const prevPrefs = prefs;
+      const prevSolution = solution;
+      prefs = { ...prefs, [c.index]: { routeId: c.fastest.id } };
       solution = await solveWithDrops();
+      const saved = before - (solution.allocation?.shortfall ?? before);
+      if (saved <= 0 || solution.unreachable) {
+        prefs = prevPrefs;
+        solution = prevSolution;
+        continue;
+      }
+      const lostRest = getDestination(c.j.to).acclimatization && c.fastest.legs.at(-1).mode === 'flight' && c.j.route.legs.at(-1).mode !== 'flight';
       trace.log('adjust', `Sped up ${name(c.j.from)} → ${name(c.j.to)}`,
-        `Short on days, so switched from ${describeRoute(c.j.route)} to ${describeRoute(c.fastest)}, saving ${c.saves} day${c.saves > 1 ? 's' : ''}.`, 'warn');
-      adjustments.push({ type: 'faster-route', text: `Switched ${name(c.j.from)} → ${name(c.j.to)} to ${MODE_LABEL[c.fastest.legs[0].mode]} to save ${c.saves} day${c.saves > 1 ? 's' : ''}.` });
+        `Short on days, so switched from ${describeRoute(c.j.route)} to ${describeRoute(c.fastest)}, saving ${saved} day${saved > 1 ? 's' : ''}.` +
+        (lostRest ? ` Flying in means an extra rest day in ${name(c.j.to)} to acclimatize.` : ''), 'warn');
+      adjustments.push({ type: 'faster-route', text: `Switched ${name(c.j.from)} → ${name(c.j.to)} to ${MODE_LABEL[c.fastest.legs[0].mode]} to save ${saved} day${saved > 1 ? 's' : ''}${lostRest ? ', with an extra rest day on arrival' : ''}.` });
     }
   }
 
@@ -167,6 +181,7 @@ export async function planTrip(rawRequest, { conditions: rawConditions = {}, pre
     research: research.filter((r) => stops.includes(r.cityId)),
     days: built.days,
     droppedStops,
+    stops: built.stops,
   });
   const fails = feasibility.checks.filter((c) => c.status !== 'pass');
   trace.log('feasibility', 'Checked feasibility',
@@ -174,7 +189,19 @@ export async function planTrip(rawRequest, { conditions: rawConditions = {}, pre
     (fails.length ? ` Watch: ${fails.map((c) => c.label.toLowerCase()).join(', ')}.` : ''),
     feasibility.verdict === 'feasible' ? 'ok' : feasibility.verdict === 'not-feasible' ? 'fail' : 'warn', { tool: 'evaluate_feasibility' });
 
-  const suggestions = buildSuggestions(req, solution, built, stops);
+  // 7. Advise: concrete, measured improvements the traveller can apply in one click
+  const trial = async (patch) => {
+    const ctx2 = { ...ctx, req: { ...req, ...patch } };
+    const sol = await solve(ctx2, stops, {});
+    if (!sol || sol.unreachable) return null;
+    const body = await buildPlanBody(ctx2, stops, sol);
+    return { total: body.budget.total, shortfall: sol.allocation.shortfall, journeys: sol.journeys };
+  };
+  const suggestions = await advise({ ctx, stops, solution, built, feasibility, trial });
+  if (suggestions.length) {
+    trace.log('advise', `Found ${suggestions.length} way${suggestions.length > 1 ? 's' : ''} to improve the plan`,
+      suggestions.map((x) => x.title).join('. ') + '.', 'info', { tool: 'advise' });
+  }
 
   const counts = { forecast: 0, climate: 0, simulated: 0 };
   for (const d of built.days) if (d.weather) counts[d.weather.source] += 1;
@@ -235,7 +262,7 @@ async function solve(ctx, stops, prefs) {
 
     const searches = await Promise.all(pairs.map((p, i) => findRoutes(p.from, p.to, {
       date: addDays(req.startDate, departDays[i]),
-      preference: prefs[i] ?? req.preference,
+      preference: typeof prefs[i] === 'string' ? prefs[i] : req.preference,
       weather,
       blocked,
       modes: req.modes,
@@ -246,7 +273,7 @@ async function solve(ctx, stops, prefs) {
       date: addDays(req.startDate, departDays[i]),
       departDay: departDays[i],
       search: searches[i],
-      route: searches[i].options[0] ?? null,
+      route: (prefs[i]?.routeId && searches[i].all.find((o) => o.id === prefs[i].routeId)) || searches[i].options[0] || null,
     }));
     const missing = journeys.find((j) => !j.route);
     if (missing) return { unreachable: missing, journeys };
@@ -343,7 +370,8 @@ function scheduleLegs(route, startHour) {
     items.push({ time: hhmm(t), text: `${leg.operator}: ${name(leg.from)} to ${name(leg.to)}, ${leg.hours} h` , kind: 'leg', mode: leg.mode });
     t += leg.hours;
   });
-  items.push({ time: hhmm(t), text: `Arrive in ${name(route.legs.at(-1).to)}`, kind: 'arrive' });
+  const dest = getDestination(route.legs.at(-1).to);
+  items.push({ time: hhmm(t), text: dest.base ? `Arrive in ${dest.base}, the base for ${dest.name}` : `Arrive in ${dest.name}`, kind: 'arrive' });
   return items;
 }
 
@@ -368,12 +396,12 @@ async function buildPlanBody(ctx, stops, solution) {
       if (overnight) {
         day.cityId = j.from;
         day.night = 'vehicle';
-        day.items.push({ text: `Daytime free in ${name(j.from)}`, kind: 'note' });
+        day.items.push({ text: j.index === 0 ? `Daytime free in ${name(j.from)} before the overnight departure` : `Last day in ${name(j.from)}: ${getDestination(j.from).leisure ?? 'time to wander'}`, kind: 'note' });
         day.items.push(...scheduleLegs(r, 20));
         day.items.at(-1).text += ' next morning';
       } else if (r.travelDays > 1) {
         if (t === 0) day.items.push(...scheduleLegs(r, 6).slice(0, 1));
-        day.items.push({ text: lastTravelDay ? `Continue the journey and arrive in ${name(j.to)} by evening` : 'Overnight halt en route', kind: lastTravelDay ? 'arrive' : 'note' });
+        day.items.push({ text: lastTravelDay ? `Continue the journey and arrive in ${getDestination(j.to).base ?? name(j.to)} by evening` : 'Overnight halt en route', kind: lastTravelDay ? 'arrive' : 'note' });
         if (!lastTravelDay) day.night = 'en-route';
         day.title = `${name(j.from)} to ${name(j.to)}${r.travelDays > 1 ? `, day ${t + 1} of ${r.travelDays}` : ''}`;
       } else {
@@ -392,33 +420,34 @@ async function buildPlanBody(ctx, stops, solution) {
       const acclim = allocation.acclim[stopIdx];
       const hasBuffer = allocation.buffers.includes(stopIdx);
       const arriveIndex = days.length;
-      let attractionCursor = 0;
-      for (let s = 0; s < stay; s++) {
-        const day = { cityId, items: [] };
-        if (s < acclim) {
-          day.type = 'acclimatize';
+      const layout = planStayDays(d, { stay, acclim, hasBuffer });
+      layout.forEach((slot) => {
+        const day = { cityId, items: [], type: slot.type, stopIndex: stopIdx };
+        if (slot.type === 'acclimatize') {
           day.title = `Rest day in ${d.name}`;
           day.items.push({ text: 'Acclimatize: hydrate, no exertion, short walks only', kind: 'note' });
-          if (s === acclim - 1) day.items.push({ text: 'Gentle evening outing if you feel well', kind: 'activity' });
-        } else if (hasBuffer && s === stay - 1) {
-          day.type = 'buffer';
+          if (slot === layout.filter((x) => x.type === 'acclimatize').at(-1)) day.items.push({ time: 'Evening', text: 'Gentle stroll if you feel well', kind: 'activity' });
+        } else if (slot.type === 'buffer') {
           day.title = `Spare day in ${d.name}`;
-          day.items.push({ text: `Kept free in case weather delays the next journey. Use it for anything you missed.`, kind: 'note' });
+          day.items.push({ text: 'Kept free in case weather delays the next journey. Use it for anything you missed.', kind: 'note' });
+        } else if (slot.type === 'trek') {
+          day.title = `${d.trek.name}, day ${slot.stageIndex + 1} of ${d.trek.stages.length}`;
+          day.stage = slot.stage;
+          day.stageIndex = slot.stageIndex;
         } else {
-          day.type = 'explore';
           day.title = d.name;
-          for (let k = 0; k < perDay; k++) {
-            if (attractionCursor < d.attractions.length) day.items.push({ text: d.attractions[attractionCursor++], kind: 'activity' });
-          }
-          if (!day.items.length) day.items.push({ text: 'Unscheduled: markets, cafés, or a favourite again', kind: 'activity' });
+          day.gentle = !!slot.gentle;
         }
         days.push(day);
-      }
+      });
       stopsOut.push({
         cityId,
         name: d.name,
         region: d.region,
         altitude: d.altitude,
+        kind: d.kind,
+        trek: d.trek ? { name: d.trek.name, distanceKm: d.trek.distanceKm, maxAltitude: d.trek.maxAltitude, difficulty: d.trek.difficulty, days: d.trek.stages.length } : null,
+        temple: d.temple ? { name: d.temple.name } : null,
         stayDays: stay,
         arriveDayIndex: arriveIndex,
       });
@@ -432,9 +461,25 @@ async function buildPlanBody(ctx, stops, solution) {
     if (!day.nightCityId) day.nightCityId = day.cityId;
     day.weather = await weather.forDate(day.cityId, day.date);
   }));
+  // Now that dates and weather are known, schedule what to do each day
+  const perStop = new Map();
   for (const s of stopsOut) {
     s.arrive = days[s.arriveDayIndex]?.date ?? null;
     s.depart = addDays(s.arrive, s.stayDays);
+    const d = getDestination(s.cityId);
+    const stayDays = days.filter((day) => day.stopIndex === stopsOut.indexOf(s) && day.cityId === s.cityId);
+    for (const day of stayDays) {
+      if (day.type === 'trek') day.items.push(...trekItems(d, day.stage, day.stageIndex, day.weather));
+    }
+    const result = fillStay(d, stayDays, perDay);
+    const firstOpen = stayDays.find((day) => day.type === 'explore' || day.type === 'trek');
+    if (d.temple?.note && firstOpen) firstOpen.items.push({ text: d.temple.note, kind: 'note' });
+    s.missed = result.missed;
+    s.leisureDays = result.leisureDays;
+    perStop.set(s.cityId, result);
+  }
+  for (const day of days) {
+    delete day.stage;
   }
 
   const budget = estimateBudget({ days, journeys, travellers: req.travellers, stayTier: req.stayTier });
@@ -464,23 +509,4 @@ function logJourney(trace, j, previous, blocked) {
     (closedDirect.length ? ` Ruled out ${closedDirect.map((r) => `${r.connection.operator} (${lowerFirst(r.reason)})`).join(', ')}.` : '') +
     (j.route.risk.length ? ` Caution: ${lowerFirst(j.route.risk[0].reason)}.` : '');
   trace.log('route', `Routed ${name(j.from)} → ${name(j.to)}`, detail, j.route.risk.length || closedDirect.length ? 'warn' : 'ok', { tool: 'find_routes' });
-}
-
-function buildSuggestions(req, solution, built, stops) {
-  const out = [];
-  const shortfall = solution.allocation?.shortfall ?? 0;
-  if (shortfall > 0) {
-    out.push(`Add ${shortfall} day${shortfall > 1 ? 's' : ''} to the trip, or drop a stop.`);
-    if (!req.allowDropStops && stops.length > 1) out.push('Turn on “Let TravelMind drop stops” and it will pick which one to cut.');
-  }
-  if (req.budget && built.budget.total > req.budget) {
-    const tierIdx = STAY_TIERS.indexOf(req.stayTier);
-    if (tierIdx > 0) {
-      const lower = STAY_TIERS[tierIdx - 1];
-      const cheaper = estimateBudget({ days: built.days, journeys: solution.journeys, travellers: req.travellers, stayTier: lower });
-      out.push(`Choosing ${lower} stays brings the estimate to ${inr(cheaper.total)} (saves ${inr(built.budget.total - cheaper.total)}).`);
-    }
-    if (req.preference !== 'cheapest') out.push('Set routing to “cheapest” to favour trains and buses.');
-  }
-  return out;
 }

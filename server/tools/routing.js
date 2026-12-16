@@ -152,7 +152,9 @@ export async function findRoutes(from, to, { date, preference = 'balanced', weat
     if (!ok) continue;
     const hours = legs.reduce((s, l) => s + l.hours, 0) + TRANSFER_PENALTY_HOURS * (legs.length - 1);
     const cost = legs.reduce((s, l) => s + l.cost, 0);
-    const score = hours * weights.h + cost * weights.c + (legs.length - 1) * 0.75 + risk.length * RISK_PENALTY;
+    // Flying straight to high altitude means an extra rest day on arrival: price that in.
+    const altitudePenalty = getDestination(to).acclimatization && legs.at(-1).mode === 'flight' ? 12 * weights.h : 0;
+    const score = hours * weights.h + cost * weights.c + (legs.length - 1) * 0.75 + risk.length * RISK_PENALTY + altitudePenalty;
     options.push({
       id: legs.map((l) => l.id).join('+'),
       legs: enriched,

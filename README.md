@@ -6,9 +6,9 @@ TravelMind plans multi-city trips across India around real constraints: your dat
 
 | Capability | How |
 | --- | --- |
-| Researches destinations | A curated knowledge base of 19 destinations covers altitude, best months, monthly climate normals, costs by stay tier, highlights and local cautions. |
+| Researches destinations | A curated knowledge base of 33 destinations covers cities, hills, 8 treks (Triund, Kheerganga, Kedarkantha, Tungnath–Chandrashila, Kedarnath, Valley of Flowers, Sandakphu, Vaishno Devi) and temples (Golden Temple, Mahabodhi, Khajuraho, Puri–Konark, Meenakshi, Hampi). Each entry has altitude, best months, temple opening seasons, trek stages, monthly climate normals, costs by stay tier, and attractions tagged by time of day, weekly closures and effort. |
 | Checks weather | Live [Open-Meteo](https://open-meteo.com) forecast for dates within 15 days. Monthly climate normals beyond that, or when the forecast is unreachable. |
-| Checks transportation | 63 intercity connections (flights, trains, buses, shared taxis), each with seasonal operation and weather exposure: mountain road, hill airport, monsoon road or coastal rail. |
+| Checks transportation | 105 intercity connections (flights, trains, buses, shared taxis), each with seasonal operation and weather exposure: mountain road, hill airport, monsoon road or coastal rail. |
 | Plans routes | Enumerates multi-leg paths, rules out closed connections, then ranks the rest by your preference: fastest, balanced or cheapest. |
 | Estimates expenses | Transport, stays (rooms for your group), food, activities and local travel per city, plus 10% contingency. |
 | Evaluates feasibility | Checks dates, budget, reachability, season, weather on travel days, altitude acclimatization and travel load, then gives a score and a verdict. |
@@ -26,7 +26,22 @@ The first visit opens with a 20-second intro film: a journey across eight destin
 
 The film plays once per browser session. You can skip it with the button or Esc, replay it from the header, and it never plays when reduced motion is on. It's driven by a single clock (`web/src/intro/Intro.jsx`), so it can also be rendered frame by frame. Open `/intro.html` for a looping preview, and add `?nointro` to the app URL to skip it.
 
-Photos come from Wikimedia Commons under CC BY-SA and CC BY licences. Credits are in [`public/intro/CREDITS.md`](public/intro/CREDITS.md).
+Photos come from Wikimedia Commons under CC BY-SA, CC BY and CC0 licences. Credits are in [`public/intro/CREDITS.md`](public/intro/CREDITS.md) and [`public/places/CREDITS.md`](public/places/CREDITS.md).
+
+### The advisor
+
+After planning, an advisor works out concrete improvements from the plan itself. Each one states the reason, shows its measured effect, and has an Apply button that replans with the change:
+
+- **Closures:** a temple or trek that is shut on your dates gets new dates or a nearby alternative of the same kind, for example Kedarkantha instead of Kedarnath in January.
+- **Weekly closures:** a must-see falling on its closing day gets a one-day shift. A Friday in Agra means no Taj Mahal.
+- **Order:** a better order of stops saves travel days, hours or rupees. The advisor never suggests flying straight up to altitude when the plan climbs gradually by road.
+- **Time:** when days run short, it offers exact day counts or the stop that frees the most time.
+- **Budget:** savings are measured by actually replanning, for example with the cheapest routes or a lower stay tier.
+- **Season:** off-season warnings explain the real reason with numbers, such as monsoon rain in mm, heat or freezing nights. The advisor offers the month when every stop is in season, or an in-season swap.
+- **Weather:** a spare day is suggested before roads exposed to heavy rain, snow or storms.
+- **Free days:** unscheduled days become a nearby add-on that suits the trip.
+
+Days are scheduled with the same care. Sunrise sights go in the morning and sunset sights in the evening, day trips get a full day, and no hard hikes are planned on a first day at altitude. Indoor options take over when weather is bad, and treks run stage by stage with each night's camp altitude.
 
 Each decision is recorded in an agent log ("How TravelMind worked it out"). The log shows what was researched, which routes were ruled out and why, which alternatives were compared, and what was adjusted.
 

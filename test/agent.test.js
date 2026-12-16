@@ -93,7 +93,7 @@ test('drops a stop to fit the dates only when allowed', async () => {
 test('looks for cheaper routes when over budget', async () => {
   const plan = await planTrip({ origin: 'DEL', stops: ['JAI', 'UDR'], startDate: '2027-11-02', days: 7, travellers: 2, budget: 40000, stayTier: 'comfort', preference: 'fastest' });
   assert.ok(plan.adjustments.some((a) => a.type === 'cheaper-route'));
-  assert.ok(plan.suggestions.some((s) => /budget stays/.test(s)));
+  assert.ok(plan.suggestions.some((s) => s.id === 'stay-tier' && s.action.patch.stayTier === 'budget'));
 });
 
 test('falls back to climate normals when the live forecast fails', async () => {
@@ -118,4 +118,51 @@ test('uses the live forecast when available', async () => {
 test('rejects unknown destinations with a clear message', () => {
   assert.throws(() => normalizeRequest({ origin: 'DEL', stops: ['XYZ'] }), /isn’t a destination/);
   assert.throws(() => normalizeRequest({ origin: 'DEL', stops: [] }), /at least one destination/);
+});
+
+test('advisor never suggests flying straight up to altitude instead of climbing by road', async () => {
+  const plan = await planTrip({ origin: 'DEL', stops: ['MNL', 'LEH'], startDate: '2027-07-05', days: 12, budget: 160000 });
+  const reorder = plan.suggestions.find((s) => s.id === 'reorder');
+  assert.ok(!reorder || reorder.action.patch.stops[0] !== 'LEH', 'does not suggest Leh first');
+  assert.ok(plan.suggestions.every((s) => s.title && s.detail && s.action?.patch), 'every suggestion is actionable');
+});
+
+test('suggests a winter alternative or new dates when a temple is closed', async () => {
+  const plan = await planTrip({ origin: 'DEL', stops: ['KED'], startDate: '2027-01-10', days: 6 });
+  assert.equal(plan.feasibility.verdict, 'not-feasible');
+  const ids = plan.suggestions.map((s) => s.id);
+  assert.ok(ids.includes('move-open'));
+  const swap = plan.suggestions.find((s) => s.id === 'swap-KED');
+  assert.ok(swap, 'offers a swap');
+  assert.equal(swap.action.patch.stops[0], 'SKR', 'Kedarkantha is the nearby winter trek');
+});
+
+test('moves the dates when a must-see is closed that weekday', async () => {
+  // 2027-11-05 is a Friday: the only Agra day would miss the Taj Mahal
+  const plan = await planTrip({ origin: 'DEL', stops: ['AGR', 'JAI'], startDate: '2027-11-04', days: 6 });
+  const agra = plan.stops.find((s) => s.cityId === 'AGR');
+  assert.ok(agra.missed.some((m) => m.reason === 'closed' && /Taj/.test(m.name)));
+  const fix = plan.suggestions.find((s) => s.id === 'weekday-AGR');
+  assert.ok(fix);
+  const fixed = await planTrip({ origin: 'DEL', stops: ['AGR', 'JAI'], startDate: '2027-11-04', days: 6, ...fix.action.patch });
+  const days = fixed.days.filter((d) => d.cityId === 'AGR' && d.type === 'explore');
+  assert.ok(days.some((d) => d.items.some((i) => /Taj/.test(i.text))), 'applying the suggestion puts the Taj back in');
+});
+
+test('treks run as day-by-day stages and closed treks fail feasibility', async () => {
+  const plan = await planTrip({ origin: 'DEL', stops: ['SKR'], startDate: '2027-01-08', days: 9 });
+  const stages = plan.days.filter((d) => d.type === 'trek');
+  assert.equal(stages.length, 4);
+  assert.match(stages[2].items[0].text, /Summit/);
+  const shut = await planTrip({ origin: 'DEL', stops: ['VOF'], startDate: '2027-12-05', days: 9 });
+  assert.ok(shut.feasibility.checks.some((c) => c.id === 'open' && c.status === 'fail') || shut.feasibility.checks.some((c) => c.id === 'routes' && c.status === 'fail'));
+});
+
+test('schedules sunrise sights in the morning and sunset sights in the evening', async () => {
+  const plan = await planTrip({ origin: 'DEL', stops: ['VNS'], startDate: '2027-11-10', days: 5, pace: 'packed' });
+  const items = plan.days.filter((d) => d.type === 'explore').flatMap((d) => d.items);
+  const dawn = items.find((i) => /Dawn boat/.test(i.text));
+  const aarti = items.find((i) => /aarti/.test(i.text));
+  assert.equal(dawn.time, 'Morning');
+  assert.equal(aarti.time, 'Evening');
 });

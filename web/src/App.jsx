@@ -5,6 +5,7 @@ import RouteStrip from './components/RouteStrip.jsx';
 import Journeys from './components/Journeys.jsx';
 import { AgentLog, Budget, Feasibility, Itinerary, ReplanBanner, WeatherReport } from './components/Panels.jsx';
 import StopCards from './components/StopCards.jsx';
+import Suggestions from './components/Suggestions.jsx';
 import { ModeIcon } from './components/Icons.jsx';
 import Intro from './intro/Intro.jsx';
 
@@ -27,6 +28,10 @@ const PRESETS = [
   { id: 'rajasthan', label: 'Rajasthan next week', request: { ...base, origin: 'DEL', stops: ['AGR', 'JAI', 'UDR'], startDate: addDays(todayISO(), 7), days: 8, budget: 90000 } },
   { id: 'kerala', label: 'Kerala in the monsoon', request: { ...base, origin: 'BLR', stops: ['COK', 'MNR'], startDate: '2027-07-14', days: 6, budget: 60000, preference: 'cheapest' } },
   { id: 'sikkim', label: 'Darjeeling and Sikkim', request: { ...base, origin: 'CCU', stops: ['DJL', 'GTK'], startDate: '2027-10-10', days: 8, budget: 70000 } },
+  { id: 'kedarnath', label: 'Kedarnath and Tungnath trek', request: { ...base, origin: 'DEL', stops: ['CHP', 'KED'], startDate: '2027-05-20', days: 9, budget: 60000, stayTier: 'budget' } },
+  { id: 'himachal-treks', label: 'Triund and Kheerganga treks', request: { ...base, origin: 'DEL', stops: ['DHM', 'KSL'], startDate: '2027-10-08', days: 9, budget: 50000, stayTier: 'budget' } },
+  { id: 'temples', label: 'Temple trail: Khajuraho to Bodh Gaya', request: { ...base, origin: 'DEL', stops: ['HJR', 'VNS', 'GAY'], startDate: '2027-11-12', days: 9, budget: 80000 } },
+  { id: 'south-temples', label: 'Hampi and Madurai', request: { ...base, origin: 'BLR', stops: ['HMP', 'IXM'], startDate: '2027-12-03', days: 7, budget: 60000 } },
 ];
 
 function describeEvent(event, names) {
@@ -48,6 +53,7 @@ export default function App() {
   const [error, setError] = useState('');
   const [runId, setRunId] = useState(0);
   const [highlight, setHighlight] = useState(null);
+  const [applied, setApplied] = useState(null);
   const [showIntro, setShowIntro] = useState(shouldPlayIntro);
   const [entered, setEntered] = useState(!showIntro);
   const resultsRef = useRef(null);
@@ -91,12 +97,27 @@ export default function App() {
     setPlan(result);
     setPrevious(null);
     setLastEvent(null);
+    setApplied(null);
   }), [run]);
 
   useEffect(() => {
     api('/api/destinations').then((d) => setDestinations(d.destinations)).catch((e) => setError(e.message));
     planFresh(PRESETS[0].request);
   }, [planFresh]);
+
+  // Apply one of the advisor's suggestions: patch the request and plan again.
+  const applySuggestion = (s) => {
+    const next = { ...plan.request, ...s.action.patch };
+    setRequest(next);
+    run(async () => {
+      const result = await api('/api/plan', { request: next });
+      setPlan(result);
+      setPrevious(null);
+      setLastEvent(null);
+      setApplied(s.title);
+    });
+    resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const replan = (event) => run(async () => {
     const result = await api('/api/replan', { request: plan.request, previous: slimPlan(plan), conditions: plan.conditions, event });
@@ -172,14 +193,16 @@ export default function App() {
                   {shortDate(plan.summary.startDate, { weekday: 'short' })} to {shortDate(plan.summary.endDate, { weekday: 'short', year: 'numeric' })}, {plan.summary.days} days, {plan.summary.travellers} traveller{plan.summary.travellers > 1 ? 's' : ''}
                 </p>
                 <p className={`verdict tone-${verdict.tone}`}>{verdict.label}</p>
-                {(plan.adjustments.length > 0 || plan.suggestions.length > 0) && (
+                {(plan.adjustments.length > 0 || applied) && (
                   <ul className="notes">
+                    {applied && <li className="note-applied">Applied: {applied}</li>}
                     {plan.adjustments.map((a, i) => <li key={`a${i}`} className="note-adjust">{a.text}</li>)}
-                    {plan.suggestions.map((s, i) => <li key={`s${i}`} className="note-suggest">{s}</li>)}
                   </ul>
                 )}
                 <StopCards stops={plan.stops} />
               </section>
+
+              <Suggestions suggestions={plan.suggestions} onApply={applySuggestion} busy={busy} />
 
               <ReplanBanner diff={plan.diff} event={describeEvent(lastEvent, names)} names={names} onReset={reset} busy={busy} />
 

@@ -77,6 +77,58 @@ const raw = [
   ['NJP', 'DJL', 'taxi', 3.5, 450, 'Shared jeep via Rohini road', 'mountain-road', ALL],
   ['NJP', 'GTK', 'taxi', 4.5, 550, 'Shared jeep via NH10', 'mountain-road', ALL],
   ['DJL', 'GTK', 'taxi', 4.5, 650, 'Shared jeep via Teesta Bazaar', 'mountain-road', ALL],
+
+  // Treks: Himachal
+  ['DEL', 'DHM', 'bus', 12, 1400, 'HRTC Volvo overnight to McLeod Ganj', 'mountain-road', ALL, true],
+  ['DEL', 'DHM', 'flight', 4, 6800, 'Flight to Gaggal (Dharamshala) + cab', 'hill-flight', ALL],
+  ['CHD', 'DHM', 'bus', 7.5, 750, 'HRTC bus via Una', 'mountain-road', ALL],
+  ['ATQ', 'DHM', 'taxi', 5.5, 1600, 'Cab via Pathankot', 'mountain-road', ALL],
+  ['DHM', 'MNL', 'bus', 9, 850, 'HRTC bus via Mandi', 'mountain-road', ALL],
+  ['DEL', 'KSL', 'bus', 12.5, 1500, 'Volvo overnight to Bhuntar + local bus', 'mountain-road', ALL, true],
+  ['CHD', 'KSL', 'bus', 8.5, 850, 'HRTC bus to Bhuntar + local bus', 'mountain-road', ALL],
+  ['MNL', 'KSL', 'taxi', 3, 700, 'Shared cab via Bhuntar', 'mountain-road', ALL],
+  ['DHM', 'KSL', 'bus', 8.5, 800, 'HRTC bus via Mandi', 'mountain-road', ALL],
+
+  // Treks and temples: Uttarakhand (yatra roads open with the temples)
+  ['DEL', 'SKR', 'bus', 13, 1500, 'Overnight bus via Dehradun and Purola', 'mountain-road', ALL, true],
+  ['RSK', 'SKR', 'taxi', 9.5, 1300, 'Shared cab via Dehradun and Mori', 'mountain-road', ALL],
+  ['RSK', 'CHP', 'taxi', 8, 1100, 'Shared cab via Rudraprayag and Ukhimath', 'mountain-road', ALL],
+  ['RSK', 'KED', 'taxi', 9, 1200, 'Shared cab to Sonprayag', 'mountain-road', [5, 6, 7, 8, 9, 10]],
+  ['DEL', 'KED', 'taxi', 14, 2400, 'Yatra bus via Haridwar', 'mountain-road', [5, 6, 7, 8, 9, 10], true],
+  ['CHP', 'KED', 'taxi', 3, 800, 'Cab via Ukhimath to Sonprayag', 'mountain-road', [5, 6, 7, 8, 9, 10]],
+  ['RSK', 'VOF', 'taxi', 10.5, 1400, 'Shared cab to Govindghat via Joshimath', 'mountain-road', [6, 7, 8, 9, 10]],
+  ['CHP', 'VOF', 'taxi', 6, 1500, 'Cab via Chamoli to Govindghat', 'mountain-road', [6, 7, 8, 9, 10]],
+  ['KED', 'VOF', 'taxi', 8, 1600, 'Cab via Rudraprayag and Chamoli', 'mountain-road', [6, 7, 8, 9, 10]],
+
+  // Sandakphu
+  ['NJP', 'SDK', 'taxi', 4, 600, 'Shared jeep via Mirik to Maneybhanjang', 'mountain-road', ALL],
+  ['DJL', 'SDK', 'taxi', 1.5, 400, 'Shared jeep to Maneybhanjang', 'mountain-road', ALL],
+
+  // Temples: north
+  ['DEL', 'ATQ', 'train', 6.5, 1250, 'Shatabdi Express', null, ALL],
+  ['DEL', 'ATQ', 'flight', 3, 4500, 'IndiGo / Air India', null, ALL],
+  ['CHD', 'ATQ', 'bus', 5, 550, 'PRTC Volvo', null, ALL],
+  ['DEL', 'KTR', 'train', 8.5, 1800, 'Vande Bharat Express', null, ALL],
+  ['ATQ', 'KTR', 'taxi', 5.5, 1700, 'Cab via Pathankot', null, ALL],
+  ['KTR', 'SXR', 'train', 3.5, 800, 'Vande Bharat over the Chenab bridge', 'mountain-road', ALL],
+  ['DEL', 'HJR', 'train', 11, 1300, 'UP Sampark Kranti overnight', null, ALL, true],
+  ['AGR', 'HJR', 'train', 8, 850, 'Express via Jhansi', null, ALL],
+  ['VNS', 'HJR', 'train', 11, 950, 'Bundelkhand Express overnight', null, ALL, true],
+  ['VNS', 'GAY', 'train', 4, 500, 'Express to Gaya + auto', null, ALL],
+  ['VNS', 'GAY', 'taxi', 5.5, 1900, 'Cab via the Grand Trunk Road', null, ALL],
+  ['DEL', 'GAY', 'flight', 3.5, 5600, 'Flight to Gaya', null, ALL],
+  ['CCU', 'GAY', 'train', 7, 800, 'Express to Gaya + auto', null, ALL],
+
+  // Temples: east and south
+  ['CCU', 'PUR', 'train', 8.5, 950, 'Puri Express overnight', 'coastal-rail', ALL, true],
+  ['DEL', 'PUR', 'flight', 4.5, 5900, 'Flight to Bhubaneswar + cab', null, ALL],
+  ['BLR', 'IXM', 'flight', 2.5, 3600, 'IndiGo', null, ALL],
+  ['BLR', 'IXM', 'train', 9.5, 750, 'Express overnight', null, ALL, true],
+  ['DEL', 'IXM', 'flight', 5, 7100, 'IndiGo / Air India', null, ALL],
+  ['COK', 'IXM', 'bus', 7, 650, 'KSRTC via Theni', 'monsoon-road', ALL],
+  ['MNR', 'IXM', 'taxi', 4.5, 1600, 'Cab down the Bodi ghat', 'monsoon-road', ALL],
+  ['BLR', 'HMP', 'train', 8, 650, 'Hampi Express overnight to Hosapete', null, ALL, true],
+  ['GOI', 'HMP', 'bus', 8, 950, 'KSRTC sleeper via Hubli', 'monsoon-road', ALL, true],
 ];
 
 export const CONNECTIONS = raw.map(([from, to, mode, hours, cost, operator, exposure, season, overnight]) => ({
