@@ -100,5 +100,23 @@
   "page": "https://commons.wikimedia.org/wiki/File:Gate_way_of_India,_Mumbai_structure.jpg",
   "artist": "JitendraSharma009",
   "license": "CC BY-SA 4.0"
+ },
+ "ATQ": {
+  "file": "Golden Temple, Amritsar.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Golden_Temple,_Amritsar.jpg",
+  "artist": "txd",
+  "license": "CC BY 2.0"
+ },
+ "CHP": {
+  "file": "Himalayan view from Chandrashila.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Himalayan_view_from_Chandrashila.JPG",
+  "artist": "Abhishek Roy",
+  "license": "CC BY-SA 3.0"
+ },
+ "IXM": {
+  "file": "Thirumalai Nayak Palace, MAdurai.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Thirumalai_Nayak_Palace,_MAdurai.jpg",
+  "artist": "AAK1969",
+  "license": "CC0"
  }
 }
