@@ -10,8 +10,8 @@ export function Feasibility({ feasibility }) {
         <p className={`score tone-${VERDICTS[feasibility.verdict].tone}`}>{feasibility.score} out of 100</p>
       </div>
       <ul className="checks">
-        {feasibility.checks.map((c) => (
-          <li key={c.id} className={`check-${c.status}`}>
+        {feasibility.checks.map((c, i) => (
+          <li key={c.id} className={`check-${c.status}`} style={{ '--i': i }}>
             <StatusGlyph status={c.status} />
             <span>
               <strong>{c.label}</strong>
@@ -74,7 +74,7 @@ export function Itinerary({ days }) {
       </div>
       <ol className="days">
         {days.map((d, i) => (
-          <li key={d.index} className={`day day-${d.type}`}>
+          <li key={d.index} className={`day day-${d.type}`} style={{ '--i': Math.min(i, 14) }}>
             <div className="day-when">
               <span className="day-num">Day {i + 1}</span>
               <span className="day-date">{weekday(d.date)} {shortDate(d.date)}</span>

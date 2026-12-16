@@ -26,7 +26,9 @@
 .intro-opener-line { display: block; will-change: transform; }
 
 /* Scenes */
-.intro-scene { position: absolute; inset: 0; visibility: hidden; will-change: clip-path; }
+.intro-scene { position: absolute; inset: 0; visibility: hidden; overflow: hidden; will-change: clip-path, transform; }
+.intro-move { position: absolute; inset: 0; will-change: transform; }
+.intro-dim { position: absolute; inset: 0; background: #0a1c21; opacity: 0; }
 .intro-photo {
   position: absolute;
   inset: 0;
@@ -71,6 +73,7 @@
   text-shadow: none;
 }
 .intro-name {
+  display: flex;
   margin: 0;
   overflow: hidden;
   font-size: clamp(64px, 13vw, 220px);
@@ -79,7 +82,8 @@
   line-height: 0.92;
   padding-bottom: 0.04em;
 }
-.intro-name span { display: block; will-change: transform; }
+.intro-ch { display: inline-block; white-space: pre; transform-origin: 0 100%; will-change: transform; }
+.intro-rule { display: block; width: min(220px, 16vw); height: 4px; border-radius: 4px; background: #e9a23b; transform-origin: left; transform: scaleX(0); margin: 0.2vh 0 0.6vh; }
 .intro-sub {
   display: flex;
   flex-wrap: wrap;
@@ -90,6 +94,59 @@
   font-weight: 480;
 }
 .intro-sub span { font-size: 0.7em; color: rgb(255 255 255 / 0.72); font-variant-numeric: tabular-nums; }
+
+.intro-contours { position: absolute; inset: -5% -10%; width: 120%; height: 110%; opacity: 0.5; }
+.intro-contours path { fill: none; stroke: #4f8f96; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.intro-opener-text { position: relative; }
+
+/* Aeroplane cut */
+.intro-plane {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: auto;
+  visibility: hidden;
+  transform-origin: 50% 50%;
+  filter: drop-shadow(18px 26px 10px rgb(6 20 24 / 0.35));
+  will-change: transform;
+}
+.intro-trail { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; pointer-events: none; }
+.intro-trail polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.trail-glow { stroke: rgb(255 255 255 / 0.28); stroke-width: 18; }
+.trail-core { stroke: rgb(255 255 255 / 0.92); stroke-width: 3; stroke-dasharray: 26 10; }
+.intro-haze {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 30vw;
+  height: 170vh;
+  visibility: hidden;
+  background: linear-gradient(90deg, rgb(255 255 255 / 0) 0%, rgb(255 255 255 / 0.55) 42%, rgb(255 255 255 / 0.85) 50%, rgb(255 255 255 / 0.55) 58%, rgb(255 255 255 / 0) 100%);
+  pointer-events: none;
+}
+
+/* Porthole cut: cabin wall around an aircraft window */
+.intro-bezel {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  border-style: solid;
+  border-color: #eef2f3;
+  box-shadow:
+    inset 0 0 0 2px #cdd8dc,
+    inset 0 10px 34px rgb(0 0 0 / 0.45),
+    0 0 0 2px #dfe7ea,
+    0 0 0 200vmax rgb(226 233 236 / var(--cabin, 0));
+  pointer-events: none;
+}
+
+/* Iris cut */
+.intro-ring { position: absolute; left: 0; top: 0; border: 3px solid #e9a23b; border-radius: 50%; visibility: hidden; box-shadow: 0 0 30px rgb(233 162 59 / 0.6); pointer-events: none; }
+
+/* Rail cut: speed streaks */
+.intro-streaks { position: absolute; inset: 0; visibility: hidden; pointer-events: none; overflow: hidden; }
+.intro-streaks i { position: absolute; left: 0; height: 2px; border-radius: 2px; background: linear-gradient(90deg, rgb(255 255 255 / 0), rgb(255 255 255 / 0.9)); will-change: transform; }
 
 .intro-edge {
   position: absolute;
@@ -105,12 +162,15 @@
   inset: 0;
   display: grid;
   place-content: center;
-  justify-items: center;
-  gap: 1.6vh;
   background: radial-gradient(90% 70% at 50% 40%, #ffffff 0%, #f7fafb 55%, #e4eef2 100%);
   color: #16323a;
   visibility: hidden;
 }
+.intro-end-inner { display: grid; justify-items: center; gap: 1.6vh; will-change: transform; }
+.intro-end-route-wrap { position: relative; width: min(560px, 60vw); margin-top: 2vh; }
+.intro-end-plane { position: absolute; top: 50%; width: 46px; height: auto; transform: translate(-50%, -50%); filter: drop-shadow(4px 8px 4px rgb(22 50 58 / 0.25)); opacity: 0; }
+.intro-end-plane path:nth-of-type(1), .intro-end-plane path:nth-of-type(2) { fill: #1f6f78; }
+.intro-end-plane path:nth-of-type(3) { fill: #16323a; }
 .intro-mark { width: clamp(64px, 8vw, 120px); height: auto; overflow: visible; }
 .intro-mark-fill { fill: #1f6f78; opacity: 0; }
 .intro-mark-ridge { fill: none; stroke: #1f6f78; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
@@ -127,7 +187,7 @@
 }
 .intro-word span { display: inline-block; opacity: 0; will-change: transform; }
 .intro-tagline { margin: 0; font-size: clamp(17px, 1.9vw, 30px); color: #557079; font-weight: 480; opacity: 0; }
-.intro-end-route { width: min(560px, 60vw); height: auto; margin-top: 2vh; overflow: visible; }
+.intro-end-route { display: block; width: 100%; height: auto; overflow: visible; }
 .intro-end-route path { stroke: #e9a23b; stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; fill: none; }
 .intro-end-route circle { fill: #fff; stroke: #16323a; stroke-width: 2; opacity: 0; }
 

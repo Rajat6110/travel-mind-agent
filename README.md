@@ -15,6 +15,19 @@ TravelMind plans multi-city trips across India around real constraints: your dat
 | Adjusts itineraries | If days are short, it switches to faster routes. If over budget, it picks cheaper routes that still fit the dates. If allowed, it drops a stop. |
 | **Rebuilds on disruption** | When a route becomes unavailable it records what broke, compares the working alternatives, reroutes, skips a stop that can no longer be reached, reallocates the freed days and reports the differences. |
 
+### Intro film
+
+The first visit opens with a 20-second intro film: a journey across eight destinations from Ladakh to Munnar. Each cut matches how you travel that leg:
+
+- **Flights:** an aeroplane crosses the screen trailing a contrail and pulls the next place in behind it.
+- **On approach:** the next place appears in a cabin window, then you fly through it.
+- **Train legs:** a fast rail sweep with speed streaks.
+- **Other legs:** a road wipe, lattice blinds and an iris.
+
+The film plays once per browser session. You can skip it with the button or Esc, replay it from the header, and it never plays when reduced motion is on. It's driven by a single clock (`web/src/intro/Intro.jsx`), so it can also be rendered frame by frame. Open `/intro.html` for a looping preview, and add `?nointro` to the app URL to skip it.
+
+Photos come from Wikimedia Commons under CC BY-SA and CC BY licences. Credits are in [`public/intro/CREDITS.md`](public/intro/CREDITS.md).
+
 Each decision is recorded in an agent log ("How TravelMind worked it out"). The log shows what was researched, which routes were ruled out and why, which alternatives were compared, and what was adjusted.
 
 ### The agent loop

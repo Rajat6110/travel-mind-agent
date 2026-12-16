@@ -4,6 +4,20 @@ import TripForm from './components/TripForm.jsx';
 import RouteStrip from './components/RouteStrip.jsx';
 import Journeys from './components/Journeys.jsx';
 import { AgentLog, Budget, Feasibility, Itinerary, ReplanBanner, WeatherReport } from './components/Panels.jsx';
+import StopCards from './components/StopCards.jsx';
+import { ModeIcon } from './components/Icons.jsx';
+import Intro from './intro/Intro.jsx';
+
+const INTRO_KEY = 'tm-intro-seen';
+function shouldPlayIntro() {
+  try {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false;
+    if (new URLSearchParams(window.location.search).has('nointro')) return false;
+    return !sessionStorage.getItem(INTRO_KEY);
+  } catch {
+    return true;
+  }
+}
 
 const ALL_MODES = ['flight', 'train', 'bus', 'taxi'];
 const base = { returnToOrigin: true, travellers: 2, stayTier: 'comfort', preference: 'balanced', pace: 'balanced', modes: ALL_MODES, allowDropStops: false };
@@ -34,7 +48,24 @@ export default function App() {
   const [error, setError] = useState('');
   const [runId, setRunId] = useState(0);
   const [highlight, setHighlight] = useState(null);
+  const [showIntro, setShowIntro] = useState(shouldPlayIntro);
+  const [entered, setEntered] = useState(!showIntro);
   const resultsRef = useRef(null);
+
+  useEffect(() => {
+    document.body.style.overflow = showIntro ? 'hidden' : '';
+  }, [showIntro]);
+
+  const endIntro = useCallback(() => {
+    try {
+      sessionStorage.setItem(INTRO_KEY, '1');
+    } catch {
+      /* private mode: replay next time */
+    }
+    setShowIntro(false);
+    setEntered(true);
+    setRunId((n) => n + 1);
+  }, []);
 
   const names = useMemo(() => {
     const map = Object.fromEntries(destinations.map((d) => [d.id, d.name]));
@@ -90,13 +121,18 @@ export default function App() {
   const verdict = plan ? VERDICTS[plan.feasibility.verdict] : null;
 
   return (
-    <div className="shell">
+    <div className={`shell ${entered ? 'is-entered' : ''}`}>
+      {showIntro && <Intro onDone={endIntro} />}
       <header className="masthead">
         <a className="wordmark" href="/" aria-label="TravelMind home">
           <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M2 26 L11 12 L16 19 L21 9 L30 26 Z" fill="#1F6F78" /><circle cx="21" cy="5.5" r="3" fill="#E9A23B" /></svg>
           TravelMind
         </a>
         <p className="tagline">Plans trips around your dates, budget, weather and routes, then replans when a route closes.</p>
+        <button type="button" className="replay" onClick={() => { setEntered(false); setShowIntro(true); }}>
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z" fill="currentColor" /></svg>
+          Replay intro
+        </button>
       </header>
 
       <div className="layout">
@@ -116,12 +152,22 @@ export default function App() {
         </aside>
 
         <main className="results" ref={resultsRef} aria-busy={busy}>
+          {busy && (
+            <div className="busy-bar" role="status">
+              <span className="busy-track"><span className="busy-plane"><ModeIcon mode="flight" size={18} /></span></span>
+              Planning your route…
+            </div>
+          )}
           {error && <p className="error" role="alert">{error}</p>}
           {!plan && !error && <p className="loading">Planning your first trip…</p>}
           {plan && (
-            <>
+            <div className="results-body" key={runId}>
               <section className="trip-head">
-                <h1>{plan.summary.title}</h1>
+                <h1 aria-label={plan.summary.title}>
+                  {plan.summary.title.split(' → ').map((w, i, all) => (
+                    <span key={i} className="h1-word" style={{ '--i': i }}>{w}{i < all.length - 1 ? <span className="h1-arrow" aria-hidden="true">→</span> : null}</span>
+                  ))}
+                </h1>
                 <p className="trip-meta">
                   {shortDate(plan.summary.startDate, { weekday: 'short' })} to {shortDate(plan.summary.endDate, { weekday: 'short', year: 'numeric' })}, {plan.summary.days} days, {plan.summary.travellers} traveller{plan.summary.travellers > 1 ? 's' : ''}
                 </p>
@@ -132,11 +178,12 @@ export default function App() {
                     {plan.suggestions.map((s, i) => <li key={`s${i}`} className="note-suggest">{s}</li>)}
                   </ul>
                 )}
+                <StopCards stops={plan.stops} />
               </section>
 
               <ReplanBanner diff={plan.diff} event={describeEvent(lastEvent, names)} names={names} onReset={reset} busy={busy} />
 
-              <RouteStrip plan={plan} previous={previous} onSelectJourney={selectJourney} />
+              <RouteStrip plan={plan} previous={previous} onSelectJourney={selectJourney} runId={runId} />
 
               <div className="two-up">
                 <Feasibility feasibility={plan.feasibility} />
@@ -146,7 +193,7 @@ export default function App() {
               <Journeys plan={plan} names={names} onReport={replan} busy={busy} highlight={highlight} />
               <WeatherReport plan={plan} names={names} onReport={replan} onRecheck={() => replan(null)} busy={busy} />
               <Itinerary days={plan.days} />
-            </>
+            </div>
           )}
         </main>
 

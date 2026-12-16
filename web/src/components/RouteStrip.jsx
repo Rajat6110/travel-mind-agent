@@ -18,6 +18,7 @@ function smoothPath(points) {
 }
 
 export default function RouteStrip({ plan, previous, onSelectJourney }) {
+  const reduceMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const nodes = [
     { cityId: plan.request.origin, name: plan.journeys[0]?.fromName, altitude: null },
     ...plan.journeys.map((j) => ({ cityId: j.to, name: j.toName })),
@@ -47,6 +48,12 @@ export default function RouteStrip({ plan, previous, onSelectJourney }) {
     return { j, a, b, cx, cy, d: `M ${a.x} ${a.y - 9} Q ${cx} ${cy} ${b.x} ${b.y - 9}`, ghost: isChanged && prev ? `M ${a.x} ${a.y - 9} Q ${cx} ${cy + lift * 0.55} ${b.x} ${b.y - 9}` : null, ghostMid: { x: cx, y: (a.y + b.y) / 2 - 9 - lift * 0.22 } };
   });
 
+  // One continuous path over every arc, for the plane that flies the route
+  const flightPath = arcs.length
+    ? `M ${arcs[0].a.x} ${arcs[0].a.y - 9} ${arcs.map(({ cx, cy, b }) => `Q ${cx} ${cy} ${b.x} ${b.y - 9}`).join(' ')}`
+    : '';
+  const flyDur = Math.max(2.4, arcs.length * 1.1);
+
   return (
     <figure className="route-strip" aria-label={`Route: ${plan.summary.title}`}>
       <div className="route-canvas">
@@ -63,8 +70,8 @@ export default function RouteStrip({ plan, previous, onSelectJourney }) {
           ))}
           <path d={ridgeD} fill="none" stroke="#9DB8C3" strokeWidth="1.3" />
 
-          {arcs.map(({ j, d, ghost, ghostMid }) => (
-            <g key={`${j.from}-${j.to}-${j.route?.id}`}>
+          {arcs.map(({ j, d, ghost, ghostMid }, i) => (
+            <g key={`${j.from}-${j.to}-${j.route?.id}`} style={{ '--i': i }}>
               {ghost && (
                 <g className="ghost">
                   <path d={ghost} fill="none" stroke="#C2405A" strokeWidth="2" strokeDasharray="3 7" strokeLinecap="round" />
@@ -80,8 +87,19 @@ export default function RouteStrip({ plan, previous, onSelectJourney }) {
             </g>
           ))}
 
+          {flightPath && !reduceMotion && (
+            <g className="route-plane" aria-hidden="true" opacity="0">
+              <g transform="translate(-17 -17) scale(0.34)">
+                <path d="M58 45 L40 6 L31 6 L43 45 Z M58 55 L40 94 L31 94 L43 55 Z M21 46 L12 29 L6 29 L13 46 Z M21 54 L12 71 L6 71 L13 54 Z" fill="#1F6F78" />
+                <path d="M6 50 C6 46.5 11 45 19 45 L83 45 C92 45 98 47.5 98 50 C98 52.5 92 55 83 55 L19 55 C11 55 6 53.5 6 50 Z" fill="#16323A" />
+              </g>
+              <animateMotion dur={`${flyDur}s`} begin="0.9s" fill="freeze" rotate="auto" calcMode="spline" keyPoints="0;1" keyTimes="0;1" keySplines="0.45 0 0.35 1" path={flightPath} />
+              <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.08;0.9;1" dur={`${flyDur}s`} begin="0.9s" fill="freeze" />
+            </g>
+          )}
+
           {pts.map((p, i) => (
-            <g key={`${p.cityId}-${i}`}>
+            <g key={`${p.cityId}-${i}`} className="route-node" style={{ '--i': i, transformOrigin: `${p.x}px ${p.y}px` }}>
               <circle cx={p.x} cy={p.y} r="9" fill="#FFFFFF" stroke="#16323A" strokeWidth="1.5" />
               <circle cx={p.x} cy={p.y} r="4.5" fill={i === 0 || i === pts.length - 1 ? '#16323A' : '#E9A23B'} />
             </g>
@@ -89,7 +107,7 @@ export default function RouteStrip({ plan, previous, onSelectJourney }) {
         </svg>
 
         {pts.map((p, i) => (
-          <div key={`label-${p.cityId}-${i}`} className="node-label" style={{ left: `${(p.x / W) * 100}%`, top: `${((p.y + 16) / H) * 100}%` }}>
+          <div key={`label-${p.cityId}-${i}`} className="node-label" style={{ left: `${(p.x / W) * 100}%`, top: `${((p.y + 16) / H) * 100}%`, '--i': i }}>
             <strong>{p.name}</strong>
             <span>{Math.round(p.alt).toLocaleString('en-IN')} m</span>
           </div>
@@ -103,7 +121,7 @@ export default function RouteStrip({ plan, previous, onSelectJourney }) {
               type="button"
               key={`chip-${j.index}`}
               className={`leg-chip ${j.route?.risk?.length ? 'is-risk' : ''} ${changed.has(`${j.from}-${j.to}`) ? 'is-new' : ''}`}
-              style={{ left: `${(cx / W) * 100}%`, top: `${(midY / H) * 100}%` }}
+              style={{ left: `${(cx / W) * 100}%`, top: `${(midY / H) * 100}%`, '--i': j.index }}
               onClick={() => onSelectJourney(j.index)}
               aria-label={`${j.fromName} to ${j.toName}: ${modes.map((m) => MODE_NAMES[m]).join(' and ')}, ${j.route?.hours} hours. Show details`}
             >
