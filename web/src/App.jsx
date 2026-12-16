@@ -1,0 +1,165 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { addDays, api, shortDate, slimPlan, todayISO, VERDICTS } from './lib.js';
+import TripForm from './components/TripForm.jsx';
+import RouteStrip from './components/RouteStrip.jsx';
+import Journeys from './components/Journeys.jsx';
+import { AgentLog, Budget, Feasibility, Itinerary, ReplanBanner, WeatherReport } from './components/Panels.jsx';
+
+const ALL_MODES = ['flight', 'train', 'bus', 'taxi'];
+const base = { returnToOrigin: true, travellers: 2, stayTier: 'comfort', preference: 'balanced', pace: 'balanced', modes: ALL_MODES, allowDropStops: false };
+
+const PRESETS = [
+  { id: 'ladakh', label: 'Ladakh by road, July', request: { ...base, origin: 'DEL', stops: ['MNL', 'LEH'], startDate: '2027-07-05', days: 12, budget: 160000 } },
+  { id: 'rajasthan', label: 'Rajasthan next week', request: { ...base, origin: 'DEL', stops: ['AGR', 'JAI', 'UDR'], startDate: addDays(todayISO(), 7), days: 8, budget: 90000 } },
+  { id: 'kerala', label: 'Kerala in the monsoon', request: { ...base, origin: 'BLR', stops: ['COK', 'MNR'], startDate: '2027-07-14', days: 6, budget: 60000, preference: 'cheapest' } },
+  { id: 'sikkim', label: 'Darjeeling and Sikkim', request: { ...base, origin: 'CCU', stops: ['DJL', 'GTK'], startDate: '2027-10-10', days: 8, budget: 70000 } },
+];
+
+function describeEvent(event, names) {
+  if (!event) return null;
+  if (event.type === 'weather') {
+    const what = { 'heavy-snow': 'heavy snow', 'heavy-rain': 'heavy rain', storm: 'thunderstorms' }[event.severity];
+    return `${what} in ${names[event.cityId]} from ${shortDate(event.from)}`;
+  }
+  return event.reason.charAt(0).toLowerCase() + event.reason.slice(1);
+}
+
+export default function App() {
+  const [destinations, setDestinations] = useState([]);
+  const [request, setRequest] = useState(PRESETS[0].request);
+  const [plan, setPlan] = useState(null);
+  const [previous, setPrevious] = useState(null);
+  const [lastEvent, setLastEvent] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [runId, setRunId] = useState(0);
+  const [highlight, setHighlight] = useState(null);
+  const resultsRef = useRef(null);
+
+  const names = useMemo(() => {
+    const map = Object.fromEntries(destinations.map((d) => [d.id, d.name]));
+    map.NJP = 'Siliguri';
+    return map;
+  }, [destinations]);
+
+  const run = useCallback(async (fn) => {
+    setBusy(true);
+    setError('');
+    try {
+      await fn();
+      setRunId((n) => n + 1);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  const planFresh = useCallback((req) => run(async () => {
+    const result = await api('/api/plan', { request: req });
+    setPlan(result);
+    setPrevious(null);
+    setLastEvent(null);
+  }), [run]);
+
+  useEffect(() => {
+    api('/api/destinations').then((d) => setDestinations(d.destinations)).catch((e) => setError(e.message));
+    planFresh(PRESETS[0].request);
+  }, [planFresh]);
+
+  const replan = (event) => run(async () => {
+    const result = await api('/api/replan', { request: plan.request, previous: slimPlan(plan), conditions: plan.conditions, event });
+    setPrevious(plan);
+    setPlan(result);
+    setLastEvent(event);
+    requestAnimationFrame(() => resultsRef.current?.querySelector('.replan')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  });
+
+  const reset = () => run(async () => {
+    const result = await api('/api/plan', { request: plan.request });
+    setPlan(result);
+    setPrevious(null);
+    setLastEvent(null);
+  });
+
+  const selectJourney = (i) => {
+    setHighlight(i);
+    document.getElementById(`journey-${i}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  const verdict = plan ? VERDICTS[plan.feasibility.verdict] : null;
+
+  return (
+    <div className="shell">
+      <header className="masthead">
+        <a className="wordmark" href="/" aria-label="TravelMind home">
+          <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M2 26 L11 12 L16 19 L21 9 L30 26 Z" fill="#1F6F78" /><circle cx="21" cy="5.5" r="3" fill="#E9A23B" /></svg>
+          TravelMind
+        </a>
+        <p className="tagline">Plans trips around your dates, budget, weather and routes, then replans when a route closes.</p>
+      </header>
+
+      <div className="layout">
+        <aside className="sidebar">
+          <TripForm
+            destinations={destinations}
+            request={request}
+            onChange={setRequest}
+            onSubmit={() => planFresh(request)}
+            presets={PRESETS}
+            onPreset={(p) => {
+              setRequest(p.request);
+              planFresh(p.request);
+            }}
+            busy={busy}
+          />
+        </aside>
+
+        <main className="results" ref={resultsRef} aria-busy={busy}>
+          {error && <p className="error" role="alert">{error}</p>}
+          {!plan && !error && <p className="loading">Planning your first trip…</p>}
+          {plan && (
+            <>
+              <section className="trip-head">
+                <h1>{plan.summary.title}</h1>
+                <p className="trip-meta">
+                  {shortDate(plan.summary.startDate, { weekday: 'short' })} to {shortDate(plan.summary.endDate, { weekday: 'short', year: 'numeric' })}, {plan.summary.days} days, {plan.summary.travellers} traveller{plan.summary.travellers > 1 ? 's' : ''}
+                </p>
+                <p className={`verdict tone-${verdict.tone}`}>{verdict.label}</p>
+                {(plan.adjustments.length > 0 || plan.suggestions.length > 0) && (
+                  <ul className="notes">
+                    {plan.adjustments.map((a, i) => <li key={`a${i}`} className="note-adjust">{a.text}</li>)}
+                    {plan.suggestions.map((s, i) => <li key={`s${i}`} className="note-suggest">{s}</li>)}
+                  </ul>
+                )}
+              </section>
+
+              <ReplanBanner diff={plan.diff} event={describeEvent(lastEvent, names)} names={names} onReset={reset} busy={busy} />
+
+              <RouteStrip plan={plan} previous={previous} onSelectJourney={selectJourney} />
+
+              <div className="two-up">
+                <Feasibility feasibility={plan.feasibility} />
+                <Budget budget={plan.budget} limit={plan.request.budget} travellers={plan.request.travellers} />
+              </div>
+
+              <Journeys plan={plan} names={names} onReport={replan} busy={busy} highlight={highlight} />
+              <WeatherReport plan={plan} names={names} onReport={replan} onRecheck={() => replan(null)} busy={busy} />
+              <Itinerary days={plan.days} />
+            </>
+          )}
+        </main>
+
+        {plan && (
+          <aside className="log-rail">
+            <AgentLog steps={plan.trace} runId={runId} />
+            <p className="sources">
+              Weather: {plan.weatherSources.forecast} days from the live Open-Meteo forecast, {plan.weatherSources.climate} from monthly averages
+              {plan.weatherSources.simulated ? `, ${plan.weatherSources.simulated} reported by you` : ''}.
+            </p>
+          </aside>
+        )}
+      </div>
+    </div>
+  );
+}

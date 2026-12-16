@@ -1,1 +1,115 @@
-# travel-mind-agent
+# TravelMind: autonomous travel planning agent
+
+TravelMind plans multi-city trips across India around real constraints: your dates, budget, group size, preferred ways to travel, the season, the weather, and altitude. When something changes (a flight is cancelled, a road closes after a landslide, or heavy snow is reported), it investigates alternatives and rebuilds the itinerary, then shows you exactly what changed and why.
+
+## What the agent does
+
+| Capability | How |
+| --- | --- |
+| Researches destinations | A curated knowledge base of 19 destinations covers altitude, best months, monthly climate normals, costs by stay tier, highlights and local cautions. |
+| Checks weather | Live [Open-Meteo](https://open-meteo.com) forecast for dates within 15 days. Monthly climate normals beyond that, or when the forecast is unreachable. |
+| Checks transportation | 63 intercity connections (flights, trains, buses, shared taxis), each with seasonal operation and weather exposure: mountain road, hill airport, monsoon road or coastal rail. |
+| Plans routes | Enumerates multi-leg paths, rules out closed connections, then ranks the rest by your preference: fastest, balanced or cheapest. |
+| Estimates expenses | Transport, stays (rooms for your group), food, activities and local travel per city, plus 10% contingency. |
+| Evaluates feasibility | Checks dates, budget, reachability, season, weather on travel days, altitude acclimatization and travel load, then gives a score and a verdict. |
+| Adjusts itineraries | If days are short, it switches to faster routes. If over budget, it picks cheaper routes that still fit the dates. If allowed, it drops a stop. |
+| **Rebuilds on disruption** | When a route becomes unavailable it records what broke, compares the working alternatives, reroutes, skips a stop that can no longer be reached, reallocates the freed days and reports the differences. |
+
+Each decision is recorded in an agent log ("How TravelMind worked it out"). The log shows what was researched, which routes were ruled out and why, which alternatives were compared, and what was adjusted.
+
+### The agent loop
+
+```
+understand brief → research stops → route each journey ⇄ allocate days → build days + weather
+      → estimate budget → evaluate feasibility → adjust (faster / cheaper / drop stop) → explain
+```
+
+Routing and day allocation depend on each other. Travel dates decide which routes are open (seasons, forecasts), and the chosen routes decide how many travel days the trip needs. The planner iterates until the two agree.
+
+### Domain rules worth knowing
+
+- **Seasonal connections.** The Manali–Leh highway runs June to September. The Srinagar–Leh road via Zoji La runs May to October.
+- **Weather closures.** A forecast or reported heavy snow, heavy rain or storm closes mountain roads, and hill-airport flights close in snow or storms. Long-run climate normals alone only raise a *risk*, never a closure.
+- **Altitude.** Arriving in Leh by air schedules 2 rest days; arriving by road schedules 1.
+- **Weather buffers.** When a journey carries weather risk and there are spare days, the agent keeps a buffer day before it.
+
+## Run it
+
+Requires Node 20 or later.
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Open http://localhost:5173. The API runs on port 8787, and Vite proxies `/api` to it.
+
+For a production build served by the API server on one port:
+
+```bash
+npm start
+```
+
+Run the tests (offline, deterministic):
+
+```bash
+npm test
+```
+
+## API
+
+`POST /api/plan`
+
+```json
+{
+  "request": {
+    "origin": "DEL",
+    "stops": ["MNL", "LEH"],
+    "returnToOrigin": true,
+    "startDate": "2027-07-05",
+    "days": 12,
+    "travellers": 2,
+    "budget": 160000,
+    "stayTier": "comfort",
+    "preference": "balanced",
+    "pace": "balanced",
+    "modes": ["flight", "train", "bus", "taxi"],
+    "allowDropStops": false
+  }
+}
+```
+
+Returns the plan: `summary`, `journeys` (route, alternatives, ruled-out connections), `days`, `budget`, `feasibility`, `adjustments`, `suggestions`, and `trace` (the agent log).
+
+`POST /api/replan`: send `request`, the `previous` plan, the accumulated `conditions`, and a new `event`:
+
+```json
+{ "type": "connection-unavailable", "connectionId": "MNL-LEH-bus", "scope": "corridor", "reason": "Road closed by landslide" }
+{ "type": "weather", "cityId": "MNL", "from": "2027-10-08", "to": "2027-10-12", "severity": "heavy-snow" }
+```
+
+`scope: "service"` closes one service, such as a cancelled flight. `scope: "corridor"` closes every service on the same surface between the two cities, such as a road closure that stops buses and taxis alike. The response is a fresh plan plus a `diff` covering rerouted journeys, skipped stops, date shifts, and the change in cost and verdict. Send `event: null` to recheck against the latest forecast.
+
+`GET /api/destinations` lists the destinations the agent knows.
+
+## Project layout
+
+```
+server/
+  agent/planner.js      the agent loop: research, route ⇄ allocate, adjust, explain
+  agent/replan.js       disruption handling and plan diffs
+  agent/request.js      input validation
+  tools/routing.js      path search, availability (season / closures / weather)
+  tools/weather.js      Open-Meteo forecast with climate-normal fallback
+  tools/research.js     destination research
+  tools/budget.js       cost estimate
+  tools/feasibility.js  feasibility checks and verdict
+  data/                 destinations and connections
+web/src/                React UI (Vite)
+test/                   node:test suite
+```
+
+Prices and climate figures are indicative planning estimates, not live fares.
