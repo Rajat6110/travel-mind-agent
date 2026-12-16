@@ -72,6 +72,12 @@ Run the tests (offline, deterministic):
 npm test
 ```
 
+## Deploy
+
+**Vercel.** `vercel.json` builds the frontend into `dist/`, which is served from the CDN. `api/index.js` runs the Express API as a serverless function, and every `/api/*` request is rewritten to it. Import the repo in Vercel and deploy; no environment variables are needed.
+
+**Any Node host** (Render, Railway, a VM): use `npm ci --include=dev && npm run build` as the build command and `node server/index.js` as the start command, with `NODE_ENV=production`. That serves the API and the built site from one process on `$PORT`.
+
 ## API
 
 `POST /api/plan`
