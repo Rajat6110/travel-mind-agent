@@ -1,6 +1,40 @@
 # TravelMind: autonomous travel planning agent
 
+**Live demo: [travel-mind-agent.vercel.app](https://travel-mind-agent.vercel.app)**
+
 TravelMind plans multi-city trips across India around real constraints: your dates, budget, group size, preferred ways to travel, the season, the weather, and altitude. When something changes (a flight is cancelled, a road closes after a landslide, or heavy snow is reported), it investigates alternatives and rebuilds the itinerary, then shows you exactly what changed and why.
+
+<p align="center">
+  <img src="docs/intro.gif" alt="TravelMind intro film: an aeroplane takes off over Ladakh, a train cut to the Taj Mahal, a cabin-window view of Varanasi, and the TravelMind logo" width="720">
+</p>
+<p align="center"><em>The intro film that opens the app: a journey from Ladakh to Munnar, with an aeroplane, train or window cut matching each leg.</em></p>
+
+## Screenshots
+
+**The planner.** Your constraints on the left, the plan in the middle, and the agent's reasoning on the right. Each stop gets a photo card, and the route strip shows every leg against altitude.
+
+![Planner showing a Delhi, Manali, Leh trip with photo cards, suggestions, route strip and the agent log](docs/screenshots/planner.jpg)
+
+**Suggestions you can apply.** Each one is worked out from your plan, states the reason with numbers, and replans in one click.
+
+![Two suggestions: move the trip to September when every stop is in season, or swap Manali for Srinagar](docs/screenshots/suggestions.jpg)
+
+**Replanning when a road closes.** Reporting the Manali–Leh road as closed makes the agent compare the working alternatives, reroute through Delhi, and show what changed. The broken red line marks the route that stopped working.
+
+![Rebuilt plan after a landslide closes the Manali to Leh road](docs/screenshots/replan.jpg)
+
+<table>
+  <tr>
+    <td width="50%"><strong>Temples</strong><br>A temple trail from Khajuraho to Varanasi and Bodh Gaya.<br><br><img src="docs/screenshots/temple-trail.jpg" alt="Temple trail from Delhi through Khajuraho, Varanasi and Bodh Gaya"></td>
+    <td width="50%"><strong>Treks, day by day</strong><br>Tungnath and Kedarnath as staged trek days, with each night's camp and altitude.<br><br><img src="docs/screenshots/trek-itinerary.jpg" alt="Day-by-day itinerary for the Tungnath and Kedarnath treks"></td>
+  </tr>
+  <tr>
+    <td width="50%"><strong>Intro: aeroplane cut</strong><br>The plane takes off out of the opening title and pulls Ladakh in behind it.<br><br><img src="docs/screenshots/intro-flight.jpg" alt="Intro film: a plane with a contrail reveals Pangong Tso"></td>
+    <td width="50%"><strong>Intro: window cut</strong><br>The next city appears through a cabin window before you fly through it.<br><br><img src="docs/screenshots/intro-window.jpg" alt="Intro film: Varanasi seen through an aircraft window over Udaipur"></td>
+  </tr>
+</table>
+
+<p align="center"><img src="docs/screenshots/mobile.jpg" alt="TravelMind on a phone" width="300"><br><em>Works on phones too.</em></p>
 
 ## What the agent does
 
