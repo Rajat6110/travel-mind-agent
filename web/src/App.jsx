@@ -5,6 +5,7 @@ import RouteStrip from './components/RouteStrip.jsx';
 import Journeys from './components/Journeys.jsx';
 import { AgentLog, Budget, Feasibility, Itinerary, ReplanBanner, WeatherReport } from './components/Panels.jsx';
 import StopCards from './components/StopCards.jsx';
+import { PHOTOS } from './photos.js';
 import Suggestions from './components/Suggestions.jsx';
 import { ModeIcon } from './components/Icons.jsx';
 import Intro from './intro/Intro.jsx';
@@ -140,6 +141,7 @@ export default function App() {
   };
 
   const verdict = plan ? VERDICTS[plan.feasibility.verdict] : null;
+  const heroPhoto = plan ? plan.stops.map((st) => PHOTOS[st.cityId]).find(Boolean) : null;
 
   return (
     <div className={`shell ${entered ? 'is-entered' : ''}`}>
@@ -184,15 +186,26 @@ export default function App() {
           {plan && (
             <div className="results-body" key={runId}>
               <section className="trip-head">
-                <h1 aria-label={plan.summary.title}>
-                  {plan.summary.title.split(' → ').map((w, i, all) => (
-                    <span key={i} className="h1-word" style={{ '--i': i }}>{w}{i < all.length - 1 ? <span className="h1-arrow" aria-hidden="true">→</span> : null}</span>
-                  ))}
-                </h1>
-                <p className="trip-meta">
-                  {shortDate(plan.summary.startDate, { weekday: 'short' })} to {shortDate(plan.summary.endDate, { weekday: 'short', year: 'numeric' })}, {plan.summary.days} days, {plan.summary.travellers} traveller{plan.summary.travellers > 1 ? 's' : ''}
-                </p>
-                <p className={`verdict tone-${verdict.tone}`}>{verdict.label}</p>
+                <div className="trip-hero" style={heroPhoto ? { '--hero': `url(${heroPhoto})` } : undefined}>
+                  <div className="trip-hero-inner">
+                    <p className={`verdict tone-${verdict.tone}`}>{verdict.label}</p>
+                    <h1 aria-label={plan.summary.title}>
+                      {plan.summary.title.split(' → ').map((w, i, all) => (
+                        <span key={i} className="h1-word" style={{ '--i': i }}>{w}{i < all.length - 1 ? <span className="h1-arrow" aria-hidden="true">→</span> : null}</span>
+                      ))}
+                    </h1>
+                    <p className="trip-meta">
+                      {shortDate(plan.summary.startDate, { weekday: 'short' })} to {shortDate(plan.summary.endDate, { weekday: 'short', year: 'numeric' })}
+                    </p>
+                    <dl className="trip-stats">
+                      <div><dt>Days</dt><dd className="num">{plan.summary.days}</dd></div>
+                      <div><dt>Stops</dt><dd className="num">{plan.stops.length}</dd></div>
+                      <div><dt>On the move</dt><dd className="num">{Math.round(plan.journeys.reduce((n, j) => n + (j.route?.hours ?? 0), 0))} h</dd></div>
+                      <div><dt>Per person</dt><dd className="num">₹{Math.round(plan.budget.perPerson).toLocaleString('en-IN')}</dd></div>
+                      <div><dt>Feasibility</dt><dd className="num">{plan.feasibility.score}/100</dd></div>
+                    </dl>
+                  </div>
+                </div>
                 {(plan.adjustments.length > 0 || applied) && (
                   <ul className="notes">
                     {applied && <li className="note-applied">Applied: {applied}</li>}

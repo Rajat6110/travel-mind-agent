@@ -60,8 +60,14 @@ export default function TripForm({ destinations, request, onChange, onSubmit, pr
 
       <div className="presets" aria-label="Example trips">
         {presets.map((p) => (
-          <button type="button" key={p.id} className="preset" onClick={() => onPreset(p)}>
-            {p.label}
+          <button
+            type="button"
+            key={p.id}
+            className={`preset ${p.request.stops.join() === request.stops.join() && p.request.origin === request.origin ? 'is-on' : ''}`}
+            onClick={() => onPreset(p)}
+            style={{ '--thumb': `url(${p.request.stops.map((id) => PHOTOS[id]).find(Boolean) ?? ''})` }}
+          >
+            <span>{p.label}</span>
           </button>
         ))}
       </div>
